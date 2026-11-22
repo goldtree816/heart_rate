@@ -2,9 +2,9 @@
 {
   "expo": {
     "scheme": "nativeapp",
-    "name": "native",
+    "name": "Heart rate monitor",
     "slug": "native",
-    "version": "1.0.0",
+    "version": "1.0.2",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -18,20 +18,21 @@
     },
 
     "android": {
+      "versionCode": 3,
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "package": "com.swornimmaharjan.nativeapp",
+      "package": "com.heartmonitor.nativeapp",
       "permissions": [
-  "android.permission.CAMERA",
-  "android.permission.ACTIVITY_RECOGNITION",
-  "android.permission.FOREGROUND_SERVICE",
-  "android.permission.FOREGROUND_SERVICE_HEALTH",
-  "android.permission.POST_NOTIFICATIONS"
-]
+        "android.permission.CAMERA",
+        "android.permission.ACTIVITY_RECOGNITION",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_HEALTH",
+        "android.permission.POST_NOTIFICATIONS"
+      ]
     },
 
     "web": {
@@ -44,15 +45,15 @@
       "expo-font",
       "react-native-health-connect",
       [
-  "expo-build-properties",
-  {
-    "android": {
-      "minSdkVersion": 26,
-      "compileSdkVersion": 37,
-      "targetSdkVersion": 37
-    }
-  }
-]
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 26,
+            "compileSdkVersion": 37,
+            "targetSdkVersion": 37
+          }
+        }
+      ]
     ],
 
     "extra": {
