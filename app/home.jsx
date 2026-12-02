@@ -1,5 +1,6 @@
 
 import React, { useState, useCallback } from 'react';
+import BannerAdComponent from '../components/BannerAdComponent';
 
 import {
   View,
@@ -111,7 +112,6 @@ export default function Home() {
 
       const loadDashboardData = async () => {
         try {
-          // Load Sleep, Heart Rate and Profile data together
           const values = await AsyncStorage.multiGet([
             'bedTime',
             'sleepDuration',
@@ -177,7 +177,6 @@ export default function Home() {
             interval = setInterval(updateLiveDuration, 1000);
 
           } else if (savedDuration !== null) {
-            // Show the last completed sleep duration
             const totalSeconds = Number(savedDuration);
 
             const hours = Math.floor(totalSeconds / 3600);
@@ -210,7 +209,6 @@ export default function Home() {
 
       loadDashboardData();
 
-      // Clear timer when leaving Home
       return () => {
         isMounted = false;
 
@@ -243,17 +241,14 @@ export default function Home() {
 
       const loadSteps = async () => {
         try {
-          // Subscribe to live sensor updates first
           unsubscribe = subscribeToStepUpdates((newSteps) => {
             updateStepValues(newSteps);
           });
 
-          // Request permission and start native sensor
           await initializeStepTracker();
 
           if (!isMounted) return;
 
-          // Load previously saved step count
           const todaySteps = await getTodaySteps();
 
           if (!isMounted) return;
@@ -384,7 +379,7 @@ export default function Home() {
           </TouchableOpacity>
         </View>
 
-        {/* Heart Rate Card - Opens index.jsx */}
+        {/* Heart Rate Card */}
         <TouchableOpacity
           activeOpacity={0.85}
           onPress={() => router.push('/')}
@@ -566,7 +561,7 @@ export default function Home() {
           ))}
         </View>
 
-        {/* Banner */}
+        {/* Stay Healthy Banner */}
         <TouchableOpacity
           style={styles.banner}
           activeOpacity={0.8}
@@ -595,6 +590,18 @@ export default function Home() {
             color="#0f172a"
           />
         </TouchableOpacity>
+
+        {/* Google AdMob Banner */}
+        <View
+          style={{
+            alignItems: 'center',
+            width: '100%',
+            marginTop: 15,
+            marginBottom: 20,
+          }}
+        >
+          <BannerAdComponent showOnOpen={true} />
+        </View>
 
       </ScrollView>
     </SafeAreaView>

@@ -1,14 +1,12 @@
-
 {
   "expo": {
     "scheme": "nativeapp",
     "name": "Heart rate monitor",
     "slug": "native",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.swornimmaharjan.nativeapp",
@@ -16,9 +14,8 @@
         "ITSAppUsesNonExemptEncryption": false
       }
     },
-
     "android": {
-      "versionCode": 3,
+      "versionCode": 4,
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -34,27 +31,32 @@
         "android.permission.POST_NOTIFICATIONS"
       ]
     },
-
     "web": {
       "favicon": "./assets/favicon.png"
     },
-
-    "plugins": [
-      "expo-router",
-      "expo-status-bar",
-      "expo-font",
-      "react-native-health-connect",
-      [
-        "expo-build-properties",
-        {
-          "android": {
-            "minSdkVersion": 26,
-            "compileSdkVersion": 37,
-            "targetSdkVersion": 37
-          }
-        }
-      ]
-    ],
+    
+"plugins": [
+  "expo-router",
+  "expo-status-bar",
+  "expo-font",
+  "react-native-health-connect",
+  [
+    "expo-build-properties",
+    {
+      "android": {
+        "minSdkVersion": 26,
+        "compileSdkVersion": 37,
+        "targetSdkVersion": 37
+      }
+    }
+  ],
+  [
+    "react-native-google-mobile-ads",
+    {
+      "androidAppId": "ca-app-pub-7759379869612481~8221678209"
+    }
+  ]
+],
 
     "extra": {
       "router": {
