@@ -1,6 +1,5 @@
 
 import React, { useState, useCallback } from 'react';
-import BannerAdComponent from '../components/BannerAdComponent';
 
 import {
   View,
@@ -9,6 +8,8 @@ import {
   TouchableOpacity,
   StatusBar,
 } from 'react-native';
+
+import MyAds from '../components/BannerAdComponent';
 
 import {
   initializeStepTracker,
@@ -112,6 +113,7 @@ export default function Home() {
 
       const loadDashboardData = async () => {
         try {
+          // Load Sleep, Heart Rate and Profile data together
           const values = await AsyncStorage.multiGet([
             'bedTime',
             'sleepDuration',
@@ -133,6 +135,7 @@ export default function Home() {
 
               setUserName(savedName || DEFAULT_NAME);
             } catch (parseError) {
+              console.log('Error parsing profile details:', parseError);
               setUserName(DEFAULT_NAME);
             }
           } else {
@@ -145,11 +148,7 @@ export default function Home() {
           const savedStartTimestamp = values[2][1];
           const savedIsSleeping = values[3][1] === 'true';
 
-          if (savedBedTime) {
-            setBedTime(savedBedTime);
-          } else {
-            setBedTime('--:--');
-          }
+          setBedTime(savedBedTime || '--:--');
 
           // If currently sleeping, calculate live duration
           if (savedIsSleeping && savedStartTimestamp) {
@@ -176,8 +175,15 @@ export default function Home() {
 
             interval = setInterval(updateLiveDuration, 1000);
 
-          } else if (savedDuration !== null) {
-            const totalSeconds = Number(savedDuration);
+          } else if (
+            savedDuration !== null &&
+            savedDuration !== undefined
+          ) {
+            // Show the last completed sleep duration
+            const totalSeconds = Math.max(
+              0,
+              Number(savedDuration) || 0
+            );
 
             const hours = Math.floor(totalSeconds / 3600);
 
@@ -195,9 +201,13 @@ export default function Home() {
           const savedHeartRate = values[4][1];
 
           if (savedHeartRate) {
-            const parsedData = JSON.parse(savedHeartRate);
-
-            setHeartRate(Number(parsedData.bpm) || 0);
+            try {
+              const parsedData = JSON.parse(savedHeartRate);
+              setHeartRate(Number(parsedData.bpm) || 0);
+            } catch (parseError) {
+              console.log('Error parsing heart rate:', parseError);
+              setHeartRate(0);
+            }
           } else {
             setHeartRate(0);
           }
@@ -209,6 +219,7 @@ export default function Home() {
 
       loadDashboardData();
 
+      // Clear timer when leaving Home
       return () => {
         isMounted = false;
 
@@ -241,14 +252,17 @@ export default function Home() {
 
       const loadSteps = async () => {
         try {
+          // Subscribe to live sensor updates first
           unsubscribe = subscribeToStepUpdates((newSteps) => {
             updateStepValues(newSteps);
           });
 
+          // Request permission and start native sensor
           await initializeStepTracker();
 
           if (!isMounted) return;
 
+          // Load previously saved step count
           const todaySteps = await getTodaySteps();
 
           if (!isMounted) return;
@@ -329,281 +343,282 @@ export default function Home() {
   };
 
   return (
-    <SafeAreaView
+    <View
       style={{
         flex: 1,
+        width: '100%',
         backgroundColor: '#FFFFFF',
       }}
-      edges={['top', 'left', 'right']}
     >
-      <StatusBar
-        barStyle="dark-content"
-        backgroundColor="#FFFFFF"
-      />
-
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
+      <SafeAreaView
+        style={{
+          flex: 1,
+          width: '100%',
+          backgroundColor: '#FFFFFF',
+        }}
+        edges={['top', 'left', 'right']}
       >
+        <StatusBar
+          barStyle="dark-content"
+          backgroundColor="#FFFFFF"
+        />
 
-        {/* Greeting + bell */}
-        <View style={styles.topRow}>
-          <View>
-            <Text style={styles.greetingSmall}>
-              {getGreeting()}
-            </Text>
-
-            <Text style={styles.userName}>
-              {userName}
-            </Text>
-
-            <Text style={styles.tagline}>
-              Small steps make big changes 🌿
-            </Text>
-          </View>
-
-          <TouchableOpacity
-            style={styles.bell}
-            activeOpacity={0.7}
-            accessibilityRole="button"
-            accessibilityLabel="Notifications"
-          >
-            <Ionicons
-              name="notifications-outline"
-              size={26}
-              color="#0f172a"
-            />
-
-            <View style={styles.bellDot} />
-          </TouchableOpacity>
-        </View>
-
-        {/* Heart Rate Card */}
-        <TouchableOpacity
-          activeOpacity={0.85}
-          onPress={() => router.push('/')}
-          accessibilityRole="button"
-          accessibilityLabel="Open Heart Rate"
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
         >
-          <LinearGradient
-            colors={['#fb5a78', '#f43f5e']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.heartCard}
-          >
-            <View style={styles.heartHeader}>
-              <Text style={styles.heartTitle}>
-                Heart Rate
+
+          {/* Greeting + bell */}
+          <View style={styles.topRow}>
+            <View>
+              <Text style={styles.greetingSmall}>
+                {getGreeting()}
               </Text>
 
-              <Ionicons
-                name="chevron-forward"
-                size={18}
-                color="#ffffff"
-              />
+              <Text style={styles.userName}>
+                {userName}
+              </Text>
+
+              <Text style={styles.tagline}>
+                Small steps make big changes 🌿
+              </Text>
             </View>
 
-            <View style={styles.heartBody}>
-              <View style={styles.heartCircle}>
-                <MaterialCommunityIcons
-                  name="heart-pulse"
-                  size={34}
+            <TouchableOpacity
+              style={styles.bell}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel="Notifications"
+            >
+              <Ionicons
+                name="notifications-outline"
+                size={26}
+                color="#0f172a"
+              />
+
+              <View style={styles.bellDot} />
+            </TouchableOpacity>
+          </View>
+
+          {/* Heart Rate Card */}
+          <TouchableOpacity
+            activeOpacity={0.85}
+            onPress={() => router.push('/')}
+            accessibilityRole="button"
+            accessibilityLabel="Open Heart Rate"
+          >
+            <LinearGradient
+              colors={['#fb5a78', '#f43f5e']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.heartCard}
+            >
+              <View style={styles.heartHeader}>
+                <Text style={styles.heartTitle}>
+                  Heart Rate
+                </Text>
+
+                <Ionicons
+                  name="chevron-forward"
+                  size={18}
                   color="#ffffff"
                 />
               </View>
 
-              <View style={styles.heartInfo}>
-                <View style={styles.bpmRow}>
-                  <Text style={styles.bpmValue}>
-                    {heartRate}
-                  </Text>
-
-                  <Text style={styles.bpmUnit}>
-                    bpm
-                  </Text>
+              <View style={styles.heartBody}>
+                <View style={styles.heartCircle}>
+                  <MaterialCommunityIcons
+                    name="heart-pulse"
+                    size={34}
+                    color="#ffffff"
+                  />
                 </View>
 
-                <View style={styles.normalPill}>
-                  <View style={styles.normalDot} />
+                <View style={styles.heartInfo}>
+                  <View style={styles.bpmRow}>
+                    <Text style={styles.bpmValue}>
+                      {heartRate}
+                    </Text>
 
-                  <Text style={styles.normalText}>
-                    {heartRate > 0
-                      ? 'Latest reading'
-                      : 'Not measured'}
-                  </Text>
+                    <Text style={styles.bpmUnit}>
+                      bpm
+                    </Text>
+                  </View>
+
+                  <View style={styles.normalPill}>
+                    <View style={styles.normalDot} />
+
+                    <Text style={styles.normalText}>
+                      {heartRate > 0
+                        ? 'Latest reading'
+                        : 'Not measured'}
+                    </Text>
+                  </View>
                 </View>
+
+                <Ionicons
+                  name="pulse"
+                  size={56}
+                  color="#ffffff"
+                  style={styles.ecg}
+                />
               </View>
-
-              <Ionicons
-                name="pulse"
-                size={56}
-                color="#ffffff"
-                style={styles.ecg}
-              />
-            </View>
-          </LinearGradient>
-        </TouchableOpacity>
-
-        {/* Stats */}
-        <View style={styles.statsRow}>
-          {stats.map((item) => {
-            const isSleep = item.label === 'Sleep';
-
-            return (
-              <TouchableOpacity
-                key={item.label}
-                style={styles.statCard}
-                activeOpacity={isSleep ? 0.8 : 1}
-                onPress={() => {
-                  if (isSleep) {
-                    router.push('/sleep');
-                  }
-                }}
-                disabled={!isSleep}
-                accessibilityRole={isSleep ? 'button' : undefined}
-                accessibilityLabel={
-                  isSleep ? 'Open Sleep' : item.label
-                }
-              >
-                <View
-                  style={[
-                    styles.statIcon,
-                    { backgroundColor: item.bg },
-                  ]}
-                >
-                  {item.icon}
-                </View>
-
-                <Text style={styles.statLabel}>
-                  {item.label}
-                </Text>
-
-                <Text style={styles.statValue}>
-                  {item.value}
-                </Text>
-
-                <Text style={styles.statSub}>
-                  {item.sub}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-
-        {/* Today's Overview */}
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>
-            Today's Overview
-          </Text>
-
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityLabel="View all"
-            onPress={() => router.push('/activity')}
-          >
-            <Text style={styles.viewAll}>
-              View All
-            </Text>
+            </LinearGradient>
           </TouchableOpacity>
-        </View>
 
-        <View style={styles.overviewCard}>
-          <View style={styles.overviewIcon}>
-            <MaterialCommunityIcons
-              name="heart-pulse"
-              size={26}
-              color="#ffffff"
-            />
+          {/* Stats */}
+          <View style={styles.statsRow}>
+            {stats.map((item) => {
+              const isSleep = item.label === 'Sleep';
+
+              return (
+                <TouchableOpacity
+                  key={item.label}
+                  style={styles.statCard}
+                  activeOpacity={isSleep ? 0.8 : 1}
+                  onPress={() => {
+                    if (isSleep) {
+                      router.push('/sleep');
+                    }
+                  }}
+                  disabled={!isSleep}
+                  accessibilityRole={isSleep ? 'button' : undefined}
+                  accessibilityLabel={
+                    isSleep ? 'Open Sleep' : item.label
+                  }
+                >
+                  <View
+                    style={[
+                      styles.statIcon,
+                      { backgroundColor: item.bg },
+                    ]}
+                  >
+                    {item.icon}
+                  </View>
+
+                  <Text style={styles.statLabel}>
+                    {item.label}
+                  </Text>
+
+                  <Text style={styles.statValue}>
+                    {item.value}
+                  </Text>
+
+                  <Text style={styles.statSub}>
+                    {item.sub}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
           </View>
 
-          <View style={styles.overviewText}>
-            <Text style={styles.overviewTitle}>
-              Your health data is waiting.
+          {/* Today's Overview */}
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>
+              Today's Overview
             </Text>
 
-            <Text style={styles.overviewSub}>
-              Start tracking your health today!
-            </Text>
-          </View>
-
-          <Ionicons
-            name="chevron-forward"
-            size={18}
-            color="#64748b"
-          />
-        </View>
-
-        {/* Quick Actions */}
-        <Text style={[styles.sectionTitle, styles.quickTitle]}>
-          Quick Actions
-        </Text>
-
-        <View style={styles.actionsRow}>
-          {quickActions.map((item) => (
             <TouchableOpacity
-              key={item.label}
-              style={[
-                styles.actionTile,
-                { backgroundColor: item.bg },
-              ]}
-              activeOpacity={0.8}
               accessibilityRole="button"
-              accessibilityLabel={item.label.replace('\n', ' ')}
-              onPress={() => handleQuickAction(item)}
+              accessibilityLabel="View all"
+              onPress={() => router.push('/activity')}
             >
-              {item.icon}
-
-              <Text style={styles.actionLabel}>
-                {item.label}
+              <Text style={styles.viewAll}>
+                View All
               </Text>
             </TouchableOpacity>
-          ))}
-        </View>
+          </View>
 
-        {/* Stay Healthy Banner */}
-        <TouchableOpacity
-          style={styles.banner}
-          activeOpacity={0.8}
-        >
-          <View style={styles.bannerIllustration}>
+          <View style={styles.overviewCard}>
+            <View style={styles.overviewIcon}>
+              <MaterialCommunityIcons
+                name="heart-pulse"
+                size={26}
+                color="#ffffff"
+              />
+            </View>
+
+            <View style={styles.overviewText}>
+              <Text style={styles.overviewTitle}>
+                Your health data is waiting.
+              </Text>
+
+              <Text style={styles.overviewSub}>
+                Start tracking your health today!
+              </Text>
+            </View>
+
             <Ionicons
-              name="walk"
-              size={44}
-              color="#3b82f6"
+              name="chevron-forward"
+              size={18}
+              color="#64748b"
             />
           </View>
 
-          <View style={styles.bannerText}>
-            <Text style={styles.bannerTitle}>
-              Stay Healthy{' \n'}Live Better
-            </Text>
+          {/* Quick Actions */}
+          <Text style={[styles.sectionTitle, styles.quickTitle]}>
+            Quick Actions
+          </Text>
 
-            <Text style={styles.bannerSub}>
-              Track your health, reach your goals.
-            </Text>
+          <View style={styles.actionsRow}>
+            {quickActions.map((item) => (
+              <TouchableOpacity
+                key={item.label}
+                style={[
+                  styles.actionTile,
+                  { backgroundColor: item.bg },
+                ]}
+                activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel={item.label.replace('\n', ' ')}
+                onPress={() => handleQuickAction(item)}
+              >
+                {item.icon}
+
+                <Text style={styles.actionLabel}>
+                  {item.label}
+                </Text>
+              </TouchableOpacity>
+            ))}
           </View>
 
-          <Ionicons
-            name="chevron-forward"
-            size={20}
-            color="#0f172a"
-          />
-        </TouchableOpacity>
+          {/* Dashboard Banner */}
+          <TouchableOpacity
+            style={styles.banner}
+            activeOpacity={0.8}
+          >
+            <View style={styles.bannerIllustration}>
+              <Ionicons
+                name="walk"
+                size={44}
+                color="#3b82f6"
+              />
+            </View>
 
-        {/* Google AdMob Banner */}
-        <View
-          style={{
-            alignItems: 'center',
-            width: '100%',
-            marginTop: 15,
-            marginBottom: 20,
-          }}
-        >
-          <BannerAdComponent showOnOpen={true} />
-        </View>
+            <View style={styles.bannerText}>
+              <Text style={styles.bannerTitle}>
+                Stay Healthy{' \n'}Live Better
+              </Text>
 
-      </ScrollView>
-    </SafeAreaView>
+              <Text style={styles.bannerSub}>
+                Track your health, reach your goals.
+              </Text>
+            </View>
+
+            <Ionicons
+              name="chevron-forward"
+              size={20}
+              color="#0f172a"
+            />
+          </TouchableOpacity>
+
+        </ScrollView>
+      </SafeAreaView>
+
+      {/* AdMob Component */}
+      <MyAds />
+
+    </View>
   );
 }

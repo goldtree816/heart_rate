@@ -1,9 +1,11 @@
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
 import {
   View,
   Text,
+  TouchableOpacity,
+  StyleSheet,
 } from 'react-native';
 
 import {
@@ -16,257 +18,184 @@ import {
   TestIds,
 } from 'react-native-google-mobile-ads';
 
-// ========================================
 // AD UNIT IDs
-// ========================================
 
-// Banner Ad
-const bannerAdUnitId = __DEV__
+const AdUnitId = __DEV__
   ? TestIds.ADAPTIVE_BANNER
-  : 'YOUR_BANNER_AD_UNIT_ID';
+  : 'ca-app-pub-7759379869612481/9538397796';
 
-// Interstitial Ad
-const interstitialAdUnitId = __DEV__
+const AdUnitId2 = __DEV__
   ? TestIds.INTERSTITIAL
-  : 'YOUR_INTERSTITIAL_AD_UNIT_ID';
+  : 'ca-app-pub-7759379869612481/2666079717';
 
-// Rewarded Ad
-const rewardedAdUnitId = __DEV__
+const AdUnitId3 = __DEV__
   ? TestIds.REWARDED
-  : 'YOUR_REWARDED_AD_UNIT_ID';
+  : 'ca-app-pub-7759379869612481/5100671368';
 
-export default function BannerAdComponent({
-  showOnOpen = false,
-}) {
-  // ========================================
-  // STATES AND REFS
-  // ========================================
+// CREATE AD INSTANCES
 
-  const interstitialRef = useRef(null);
-  const rewardedRef = useRef(null);
+const interstitial = InterstitialAd.createForAdRequest(
+  AdUnitId2,
+  {
+    requestNonPersonalizedAdsOnly: true,
+  }
+);
 
-  const hasShownRef = useRef(false);
+const rewarded = RewardedAd.createForAdRequest(
+  AdUnitId3,
+  {
+    requestNonPersonalizedAdsOnly: true,
+  }
+);
 
-  const [interstitialLoaded, setInterstitialLoaded] =
-    useState(false);
+// MAIN COMPONENT
 
-  const [rewardedLoaded, setRewardedLoaded] =
-    useState(false);
+const MyAds = () => {
+  const [loaded, setLoaded] = useState(false);
+  const [loaded2, setLoaded2] = useState(false);
 
-  const [rewardMessage, setRewardMessage] =
-    useState('');
-
-  // ========================================
-  // LOAD INTERSTITIAL AND REWARDED ADS
-  // ========================================
+  // INTERSTITIAL AD
 
   useEffect(() => {
-    // INTERSTITIAL AD
-    const interstitial = InterstitialAd.createForAdRequest(
-      interstitialAdUnitId
+    const unsubscribeLoaded = interstitial.addAdEventListener(
+      AdEventType.LOADED,
+      () => setLoaded(true)
     );
 
-    interstitialRef.current = interstitial;
-
-    const unsubscribeInterstitialLoaded =
-      interstitial.addAdEventListener(
-        AdEventType.LOADED,
-        () => {
-          setInterstitialLoaded(true);
-          console.log('Interstitial ad loaded');
-        }
-      );
-
-    const unsubscribeInterstitialClosed =
-      interstitial.addAdEventListener(
-        AdEventType.CLOSED,
-        () => {
-          setInterstitialLoaded(false);
-
-          // Load the next interstitial ad
-          interstitial.load();
-        }
-      );
-
-    const unsubscribeInterstitialError =
-      interstitial.addAdEventListener(
-        AdEventType.ERROR,
-        (error) => {
-          console.log('Interstitial error:', error);
-          setInterstitialLoaded(false);
-        }
-      );
-
-    interstitial.load();
-
-    // REWARDED AD
-    const rewarded = RewardedAd.createForAdRequest(
-      rewardedAdUnitId,
-      {
-        keywords: ['fashion', 'clothing'],
+    const unsubscribeClosed = interstitial.addAdEventListener(
+      AdEventType.CLOSED,
+      () => {
+        setLoaded(false);
+        interstitial.load();
       }
     );
 
-    rewardedRef.current = rewarded;
+    const unsubscribeError = interstitial.addAdEventListener(
+      AdEventType.ERROR,
+      error => console.log('Interstitial error:', error)
+    );
 
-    const unsubscribeRewardedLoaded =
-      rewarded.addAdEventListener(
-        RewardedAdEventType.LOADED,
-        () => {
-          setRewardedLoaded(true);
-          console.log('Rewarded ad loaded');
-        }
-      );
+    interstitial.load();
 
-    const unsubscribeRewardedEarned =
-      rewarded.addAdEventListener(
-        RewardedAdEventType.EARNED_REWARD,
-        (reward) => {
-          console.log('User earned reward:', reward);
-
-          setRewardMessage(
-            `Congratulations! You earned ${reward.amount} ${reward.type}.`
-          );
-        }
-      );
-
-    const unsubscribeRewardedClosed =
-      rewarded.addAdEventListener(
-        AdEventType.CLOSED,
-        () => {
-          setRewardedLoaded(false);
-
-          // Load the next rewarded ad
-          rewarded.load();
-        }
-      );
-
-    const unsubscribeRewardedError =
-      rewarded.addAdEventListener(
-        AdEventType.ERROR,
-        (error) => {
-          console.log('Rewarded ad error:', error);
-          setRewardedLoaded(false);
-        }
-      );
-
-    rewarded.load();
-
-    // CLEANUP
     return () => {
-      unsubscribeInterstitialLoaded();
-      unsubscribeInterstitialClosed();
-      unsubscribeInterstitialError();
-
-      unsubscribeRewardedLoaded();
-      unsubscribeRewardedEarned();
-      unsubscribeRewardedClosed();
-      unsubscribeRewardedError();
-
-      interstitialRef.current = null;
-      rewardedRef.current = null;
+      unsubscribeLoaded();
+      unsubscribeClosed();
+      unsubscribeError();
     };
   }, []);
 
-  // ========================================
-  // AUTOMATIC INTERSTITIAL AD ON HOME OPEN
-  // ========================================
+  // REWARDED AD
 
   useEffect(() => {
-    if (
-      showOnOpen &&
-      interstitialLoaded &&
-      !hasShownRef.current
-    ) {
-      hasShownRef.current = true;
+    const unsubscribeLoaded = rewarded.addAdEventListener(
+      RewardedAdEventType.LOADED,
+      () => setLoaded2(true)
+    );
 
-      const showAd = async () => {
-        try {
-          await interstitialRef.current?.show();
-          setInterstitialLoaded(false);
-        } catch (error) {
-          console.log(
-            'Error showing automatic interstitial:',
-            error
-          );
-        }
-      };
+    const unsubscribeEarned = rewarded.addAdEventListener(
+      RewardedAdEventType.EARNED_REWARD,
+      reward => {
+        console.log('User earned reward:', reward);
+      }
+    );
 
-      showAd();
-    }
-  }, [showOnOpen, interstitialLoaded]);
+    const unsubscribeClosed = rewarded.addAdEventListener(
+      AdEventType.CLOSED,
+      () => {
+        setLoaded2(false);
+        rewarded.load();
+      }
+    );
 
-  // ========================================
-  // SHOW REWARDED AD
-  // ========================================
+    const unsubscribeError = rewarded.addAdEventListener(
+      AdEventType.ERROR,
+      error => console.log('Rewarded ad error:', error)
+    );
 
-  const showRewardedAd = async () => {
-    if (!rewardedRef.current || !rewardedLoaded) {
-      console.log('Rewarded ad is not ready');
-      return;
-    }
+    rewarded.load();
 
-    setRewardMessage('');
+    return () => {
+      unsubscribeLoaded();
+      unsubscribeEarned();
+      unsubscribeClosed();
+      unsubscribeError();
+    };
+  }, []);
 
-    try {
-      await rewardedRef.current.show();
-      setRewardedLoaded(false);
-    } catch (error) {
-      console.log('Error showing rewarded ad:', error);
-    }
-  };
-
-  // ========================================
   // UI
-  // ========================================
 
   return (
-    <View
-      style={{
-        width: '100%',
-        alignItems: 'center',
-      }}
-    >
+    <View style={styles.container}>
+
       {/* BANNER AD */}
+
       <BannerAd
-        unitId={bannerAdUnitId}
-        size={BannerAdSize.LARGE_ANCHORED_ADAPTIVE_BANNER}
-        onAdLoaded={() => {
-          console.log('Banner ad loaded');
-        }}
-        onAdFailedToLoad={(error) => {
-          console.log('Banner ad failed:', error);
+        unitId={AdUnitId}
+        size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER}
+        requestOptions={{
+          requestNonPersonalizedAdsOnly: true,
         }}
       />
 
-      {/* REWARDED AD OPTION */}
-      {rewardedLoaded && (
-        <Text
-          onPress={showRewardedAd}
-          style={{
-            marginTop: 12,
-            padding: 10,
-            color: '#2563eb',
-            fontWeight: '600',
-          }}
-        >
-          Watch Ad & Earn Reward
-        </Text>
-      )}
+      {/* INTERSTITIAL AD BUTTON */}
 
-      {/* REWARD MESSAGE */}
-      {rewardMessage !== '' && (
-        <Text
-          style={{
-            marginTop: 10,
-            color: '#16a34a',
-            fontWeight: '600',
-            textAlign: 'center',
-          }}
-        >
-          {rewardMessage}
+      <TouchableOpacity
+        style={styles.button}
+        disabled={!loaded}
+        onPress={() => {
+          if (loaded) {
+            interstitial.show();
+          }
+        }}
+      >
+        <Text style={styles.buttonText}>
+          {loaded ? 'Show Interstitial Ad' : 'Loading Interstitial...'}
         </Text>
-      )}
+      </TouchableOpacity>
+
+      {/* REWARDED AD BUTTON */}
+
+      <TouchableOpacity
+        style={styles.button}
+        disabled={!loaded2}
+        onPress={() => {
+          if (loaded2) {
+            rewarded.show();
+          }
+        }}
+      >
+        <Text style={styles.buttonText}>
+          {loaded2 ? 'Show Rewarded Ad' : 'Loading Rewarded...'}
+        </Text>
+      </TouchableOpacity>
+
     </View>
   );
-}
+};
+
+// STYLES
+
+const styles = StyleSheet.create({
+  container: {
+    width: '100%',
+    alignItems: 'center',
+    paddingBottom: 5,
+  },
+
+  button: {
+    width: '80%',
+    height: 40,
+    borderWidth: 1,
+    borderRadius: 8,
+    alignSelf: 'center',
+    marginTop: 8,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+
+  buttonText: {
+    fontSize: 14,
+  },
+});
+
+export default MyAds;
