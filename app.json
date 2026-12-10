@@ -38,7 +38,6 @@
     
 "plugins": [
   "expo-router",
-  "expo-status-bar",
   "expo-font",
   "react-native-health-connect",
   [
@@ -47,7 +46,9 @@
       "android": {
         "minSdkVersion": 26,
         "compileSdkVersion": 37,
-        "targetSdkVersion": 37
+        "targetSdkVersion": 35,
+        "enableMinifyInReleaseBuilds": false,
+      "enableShrinkResourcesInReleaseBuilds": false
       }
     }
   ],
@@ -58,7 +59,6 @@
     }
   ]
 ],
-
     "extra": {
       "router": {
         "asyncRoutes": {

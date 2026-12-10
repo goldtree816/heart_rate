@@ -15,6 +15,7 @@ import Svg, { Path, Rect } from 'react-native-svg';
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 
 import { useFocusEffect } from 'expo-router';
+import MyAds from '../components/BannerAdComponent';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -811,6 +812,9 @@ export default function ActivityScreen() {
         </View>
 
       </ScrollView>
+      {/* AdMob Component */}
+      <MyAds />
+
     </SafeAreaView>
   );
 }

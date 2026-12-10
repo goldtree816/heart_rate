@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Stack, usePathname, useRouter } from 'expo-router';
+import mobileAds from 'react-native-google-mobile-ads';
 
 import Header from '../components/Header1';
 import Footer from '../components/footer1';
@@ -8,6 +9,14 @@ import Footer from '../components/footer1';
 export default function RootLayout() {
   const router = useRouter();
   const pathname = usePathname();
+
+  // Initialize AdMob once when the app starts
+  useEffect(() => {
+    mobileAds()
+      .initialize()
+      .then(() => console.log('AdMob initialized'))
+      .catch((e) => console.log('AdMob init failed:', e));
+  }, []);
 
   const isScanner = pathname === '/scanner';
 
