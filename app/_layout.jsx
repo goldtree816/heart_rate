@@ -1,10 +1,24 @@
+
 import React, { useEffect } from 'react';
-import { View, StyleSheet } from 'react-native';
+import {
+  View,
+  StyleSheet,
+  Alert,
+} from 'react-native';
+
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
 import { Stack, usePathname, useRouter } from 'expo-router';
 import mobileAds from 'react-native-google-mobile-ads';
 
 import Header from '../components/Header1';
 import Footer from '../components/footer1';
+
+import {
+  enableHeartReminders,
+} from '../components/notificationService';
+
+const NOTIFICATION_INTRO_KEY = '@heart_rate/notification_intro_seen';
 
 export default function RootLayout() {
   const router = useRouter();
@@ -16,6 +30,63 @@ export default function RootLayout() {
       .initialize()
       .then(() => console.log('AdMob initialized'))
       .catch((e) => console.log('AdMob init failed:', e));
+  }, []);
+
+  // Show notification introduction on first launch only
+  useEffect(() => {
+    const checkFirstLaunch = async () => {
+      try {
+        const alreadySeen = await AsyncStorage.getItem(
+          NOTIFICATION_INTRO_KEY
+        );
+
+        if (alreadySeen === 'true') {
+          return;
+        }
+
+        // Save that the introduction has been shown
+        await AsyncStorage.setItem(
+          NOTIFICATION_INTRO_KEY,
+          'true'
+        );
+
+        Alert.alert(
+          '❤️ Stay Healthy!',
+          'Would you like to receive reminders every 2 hours to check your heart rate? Enable notifications to stay on track with your health.',
+          [
+            {
+              text: 'Maybe Later',
+              style: 'cancel',
+            },
+            {
+              text: 'Allow Notifications',
+              onPress: async () => {
+                try {
+                  const enabled = await enableHeartReminders();
+
+                  
+                } catch (error) {
+                  console.log(
+                    'Notification error:',
+                    error
+                  );
+
+                  Alert.alert(
+                    'Error',
+                    'Unable to enable notifications. Please try again.'
+                  );
+                }
+              },
+            },
+          ],
+          { cancelable: false }
+        );
+      } catch (error) {
+        console.log('First launch check failed:', error);
+      }
+    };
+
+    checkFirstLaunch();
   }, []);
 
   const isScanner = pathname === '/scanner';

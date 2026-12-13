@@ -1,236 +1,90 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import {
-  BannerAd,
-  BannerAdSize,
-  InterstitialAd,
-  RewardedAd,
-  AdEventType,
-  RewardedAdEventType,
-  TestIds,
-} from 'react-native-google-mobile-ads';
 
-// Set to true to always use Google's test ads (they always load).
-// Set to false before publishing to use your real ads.
-const USE_TEST_ADS = true;
+import React, { useEffect, useCallback, useRef } from 'react';
+import { InterstitialAd, AdEventType, TestIds } from 'react-native-google-mobile-ads';
+import { useFocusEffect } from 'expo-router';
 
-const useTest = __DEV__ || USE_TEST_ADS;
+const USE_TEST_ADS = false; // Set to true for testing, false for production
 
-// AD UNIT IDs
-const BANNER_ID = useTest
-  ? TestIds.ADAPTIVE_BANNER
-  : 'ca-app-pub-7759379869612481/9538397796';
+const useTest = USE_TEST_ADS; // remove "__DEV__ ||"
 
 const INTERSTITIAL_ID = useTest
   ? TestIds.INTERSTITIAL
-  : 'ca-app-pub-7759379869612481/2666079717';
-
-const REWARDED_ID = useTest
-  ? TestIds.REWARDED
-  : 'ca-app-pub-7759379869612481/5100671368';
-
-// Turns an ad error into readable text
-const formatError = (error) => {
-  const code = error?.code ?? 'unknown';
-  const message = error?.message ?? String(error);
-  return `${code}: ${message}`;
-};
+  : 'ca-app-pub-6741963315615698/8386325581';
 
 const MyAds = () => {
-  const [interstitialLoaded, setInterstitialLoaded] = useState(false);
-  const [rewardedLoaded, setRewardedLoaded] = useState(false);
+  const interstitial = useRef(null);
+  const isLoaded = useRef(false);
+  const isFocused = useRef(false);
+  const pendingShow = useRef(false);
+  const hasShownOnThisFocus = useRef(false);
 
-  // Error text shown on screen (so you can read it in the APK)
-  const [bannerError, setBannerError] = useState('');
-  const [interstitialError, setInterstitialError] = useState('');
-  const [rewardedError, setRewardedError] = useState('');
-
-  // Created inside the component, not at the top of the file
-  const interstitial = useMemo(
-    () =>
-      InterstitialAd.createForAdRequest(INTERSTITIAL_ID, {
-        requestNonPersonalizedAdsOnly: true,
-      }),
-    []
-  );
-
-  const rewarded = useMemo(
-    () =>
-      RewardedAd.createForAdRequest(REWARDED_ID, {
-        requestNonPersonalizedAdsOnly: true,
-      }),
-    []
-  );
-
-  // INTERSTITIAL
   useEffect(() => {
-    const unsubLoaded = interstitial.addAdEventListener(
-      AdEventType.LOADED,
-      () => {
-        setInterstitialLoaded(true);
-        setInterstitialError('');
-      }
-    );
-    const unsubClosed = interstitial.addAdEventListener(
-      AdEventType.CLOSED,
-      () => {
-        setInterstitialLoaded(false);
-        interstitial.load();
-      }
-    );
-    const unsubError = interstitial.addAdEventListener(
-      AdEventType.ERROR,
-      error => {
-        console.log('Interstitial error:', error);
-        setInterstitialError(formatError(error));
-      }
-    );
+    const ad = InterstitialAd.createForAdRequest(INTERSTITIAL_ID, {
+      requestNonPersonalizedAdsOnly: true,
+    });
 
-    try {
-      interstitial.load();
-    } catch (e) {
-      console.log('Interstitial load failed:', e);
-      setInterstitialError(formatError(e));
-    }
+    interstitial.current = ad;
+
+    const unsubLoaded = ad.addAdEventListener(AdEventType.LOADED, () => {
+      console.log('Interstitial loaded');
+      isLoaded.current = true;
+
+      if (isFocused.current && pendingShow.current) {
+        pendingShow.current = false;
+        hasShownOnThisFocus.current = true;
+        ad.show();
+      }
+    });
+
+    const unsubOpened = ad.addAdEventListener(AdEventType.OPENED, () => {
+      console.log('Interstitial opened');
+    });
+
+    const unsubClosed = ad.addAdEventListener(AdEventType.CLOSED, () => {
+      console.log('Interstitial closed');
+      isLoaded.current = false;
+      ad.load();
+    });
+
+    const unsubError = ad.addAdEventListener(AdEventType.ERROR, error => {
+      console.log('Interstitial error:', error);
+      isLoaded.current = false;
+      pendingShow.current = false;
+    });
+
+    console.log('Loading interstitial:', INTERSTITIAL_ID);
+    ad.load();
 
     return () => {
       unsubLoaded();
+      unsubOpened();
       unsubClosed();
       unsubError();
+      interstitial.current = null;
     };
-  }, [interstitial]);
+  }, []);
 
-  // REWARDED
-  useEffect(() => {
-    const unsubLoaded = rewarded.addAdEventListener(
-      RewardedAdEventType.LOADED,
-      () => {
-        setRewardedLoaded(true);
-        setRewardedError('');
+  useFocusEffect(
+    useCallback(() => {
+      isFocused.current = true;
+      hasShownOnThisFocus.current = false;
+
+      if (isLoaded.current && interstitial.current) {
+        hasShownOnThisFocus.current = true;
+        interstitial.current.show();
+      } else {
+        pendingShow.current = true;
+        console.log('Waiting for interstitial to load');
       }
-    );
-    const unsubEarned = rewarded.addAdEventListener(
-      RewardedAdEventType.EARNED_REWARD,
-      reward => console.log('User earned reward:', reward)
-    );
-    const unsubClosed = rewarded.addAdEventListener(
-      AdEventType.CLOSED,
-      () => {
-        setRewardedLoaded(false);
-        rewarded.load();
-      }
-    );
-    const unsubError = rewarded.addAdEventListener(
-      AdEventType.ERROR,
-      error => {
-        console.log('Rewarded ad error:', error);
-        setRewardedError(formatError(error));
-      }
-    );
 
-    try {
-      rewarded.load();
-    } catch (e) {
-      console.log('Rewarded load failed:', e);
-      setRewardedError(formatError(e));
-    }
-
-    return () => {
-      unsubLoaded();
-      unsubEarned();
-      unsubClosed();
-      unsubError();
-    };
-  }, [rewarded]);
-
-  const showInterstitial = () => {
-    try {
-      if (interstitialLoaded) interstitial.show();
-    } catch (e) {
-      console.log('Interstitial show failed:', e);
-      setInterstitialError(formatError(e));
-    }
-  };
-
-  const showRewarded = () => {
-    try {
-      if (rewardedLoaded) rewarded.show();
-    } catch (e) {
-      console.log('Rewarded show failed:', e);
-      setRewardedError(formatError(e));
-    }
-  };
-
-  return (
-    <View style={styles.container}>
-      <BannerAd
-        unitId={BANNER_ID}
-        size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER}
-        requestOptions={{ requestNonPersonalizedAdsOnly: true }}
-        onAdLoaded={() => setBannerError('')}
-        onAdFailedToLoad={error => {
-          console.log('Banner error:', error);
-          setBannerError(formatError(error));
-        }}
-      />
-      {bannerError ? (
-        <Text style={styles.errorText}>Banner: {bannerError}</Text>
-      ) : null}
-
-      <TouchableOpacity
-        style={styles.button}
-        disabled={!interstitialLoaded}
-        onPress={showInterstitial}
-      >
-        <Text style={styles.buttonText}>
-          {interstitialLoaded ? 'Show Interstitial Ad' : 'Loading Interstitial...'}
-        </Text>
-      </TouchableOpacity>
-      {interstitialError ? (
-        <Text style={styles.errorText}>Interstitial: {interstitialError}</Text>
-      ) : null}
-
-      <TouchableOpacity
-        style={styles.button}
-        disabled={!rewardedLoaded}
-        onPress={showRewarded}
-      >
-        <Text style={styles.buttonText}>
-          {rewardedLoaded ? 'Show Rewarded Ad' : 'Loading Rewarded...'}
-        </Text>
-      </TouchableOpacity>
-      {rewardedError ? (
-        <Text style={styles.errorText}>Rewarded: {rewardedError}</Text>
-      ) : null}
-    </View>
+      return () => {
+        isFocused.current = false;
+        pendingShow.current = false;
+      };
+    }, [])
   );
+
+  return null;
 };
-
-const styles = StyleSheet.create({
-  container: {
-    width: '100%',
-    alignItems: 'center',
-    paddingBottom: 5,
-  },
-  button: {
-    width: '80%',
-    height: 40,
-    borderWidth: 1,
-    borderRadius: 8,
-    alignSelf: 'center',
-    marginTop: 8,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  buttonText: {
-    fontSize: 14,
-  },
-  errorText: {
-    width: '80%',
-    fontSize: 10,
-    color: '#b91c1c',
-    marginTop: 2,
-  },
-});
 
 export default MyAds;
